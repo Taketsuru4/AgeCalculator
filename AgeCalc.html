@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Age Calculator</title>
+<style>
+:root{
+  --glass-bg: rgba(255,255,255,0.08);
+  --glass-border: rgba(255,255,255,0.18);
+  --accent: rgba(110, 95, 255, 0.95);
+  --accent-2: rgba(0, 200, 255, 0.9);
+  --glass-blur: 10px;
+  --glass-radius: 14px;
+  --glass-padding: 0.7rem 1.5rem;
+  --shadow: 0 6px 20px rgba(13,20,30,0.45);
+}
+
+* {box-sizing: border-box; margin:0; padding:0;}
+
+body {
+  min-height: 100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(110,95,255,0.08), transparent 8%),
+    radial-gradient(900px 500px at 90% 90%, rgba(0,200,255,0.05), transparent 10%),
+    linear-gradient(180deg, #061826 0%, #071323 100%);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  transition: background 0.5s ease, color 0.5s ease;
+  padding:20px;
+}
+
+body.dark-mode {
+  background: linear-gradient(180deg, #010000 0%, #111 100%);
+  color: #fff;
+}
+
+#container {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+  border-radius: var(--glass-radius);
+  border: 1px solid var(--glass-border);
+  padding: 2rem;
+  text-align: center;
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 400px;
+}
+
+h1 {
+  margin-bottom: 1rem;
+  font-size: 1.8rem;
+}
+
+input[type="date"] {
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+  color: #fff;
+  outline:none;
+  margin-bottom: 1rem;
+  width: 100%;
+}
+
+#button, #themeToggle {
+  display: inline-block;
+  padding: var(--glass-padding);
+  border-radius: var(--glass-radius);
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  color: white;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+  transition: transform .18s ease, box-shadow .18s ease, opacity .12s ease;
+  text-align: center;
+  width: 100%;
+  margin-bottom: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+#button:hover, #themeToggle:hover {transform: translateY(-3px);}
+#button:active, #themeToggle:active {transform: translateY(0); opacity: 0.95;}
+
+#result {
+  margin-top: 15px;
+  font-size: 20px;
+  font-weight: bold;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+#result.show {opacity:1;}
+
+canvas#confettiCanvas {
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:1000;
+}
+</style>
+</head>
+<body>
+
+<div id="container">
+  <button id="themeToggle">Toggle Dark Mode</button>
+  <h1>Age Calculator</h1>
+  <p>Enter your birthdate:</p>
+  <input type="date" id="birthdate">
+  <button id="button" onclick="calculateAge()">Calculate</button>
+  <p id="result"></p>
+</div>
+
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+const resultEl = document.getElementById("result");
+const canvas = document.getElementById("confettiCanvas");
+const ctx = canvas.getContext("2d");
+let confettiParticles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function createConfetti() {
+  const colors = ["#6E5FFF","#00C8FF","#FF6E95","#FFD700"];
+  for(let i=0;i<100;i++){
+    confettiParticles.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height - canvas.height,
+      r: Math.random()*6+4,
+      d: Math.random()*20+10,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      tilt: Math.random()*10-10,
+      tiltAngleIncremental: Math.random()*0.07+0.05,
+      tiltAngle: 0
+    });
+  }
+}
+
+function drawConfetti() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  confettiParticles.forEach((p)=>{
+    ctx.beginPath();
+    ctx.lineWidth = p.r/2;
+    ctx.strokeStyle = p.color;
+    ctx.moveTo(p.x + p.tilt + p.r/4, p.y);
+    ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r/4);
+    ctx.stroke();
+  });
+  updateConfetti();
+}
+
+function updateConfetti(){
+  confettiParticles.forEach((p,i)=>{
+    p.tiltAngle += p.tiltAngleIncremental;
+    p.y += (Math.cos(p.d) + 3 + p.r/2)/2;
+    p.x += Math.sin(p.d);
+    p.tilt = Math.sin(p.tiltAngle)*15;
+
+    if(p.y > canvas.height){
+      confettiParticles.splice(i,1);
+    }
+  });
+}
+
+function animateConfetti(){
+  drawConfetti();
+  if(confettiParticles.length>0){
+    requestAnimationFrame(animateConfetti);
+  }
+}
+
+function calculateAge() {
+  const birthdate = document.getElementById("birthdate").value;
+  if(!birthdate){
+    resultEl.textContent = "Please select your birthdate!";
+    resultEl.classList.add("show");
+    return;
+  }
+  
+  const birthDateObj = new Date(birthdate);
+  const today = new Date();
+
+  let ageYears = today.getFullYear() - birthDateObj.getFullYear();
+  let ageMonths = today.getMonth() - birthDateObj.getMonth();
+  let ageDays = today.getDate() - birthDateObj.getDate();
+
+  if (ageDays < 0) {
+    ageMonths--;
+    ageDays += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+  }
+  if (ageMonths < 0) {
+    ageYears--;
+    ageMonths += 12;
+  }
+
+  let message = "";
+  if(birthDateObj > today){
+    let futureYears = birthDateObj.getFullYear() - today.getFullYear();
+    let futureMonths = birthDateObj.getMonth() - today.getMonth();
+    let futureDays = birthDateObj.getDate() - today.getDate();
+    if(futureDays<0){futureMonths--; futureDays+=new Date(today.getFullYear(), today.getMonth(), 0).getDate();}
+    if(futureMonths<0){futureYears--; futureMonths+=12;}
+    message = `You are not alive yet! You'll be in ${futureYears}y ${futureMonths}m ${futureDays}d.`;
+  } else if(ageYears > 100){
+    message = `Wow! Vampires exist! 🧛 You are ${ageYears}y ${ageMonths}m ${ageDays}d old.`;
+  } else {
+    message = `You are ${ageYears} years, ${ageMonths} months, and ${ageDays} days old.`;
+  }
+
+  resultEl.textContent = message;
+  resultEl.classList.add("show");
+
+  // Ξεκινάει confetti
+  createConfetti();
+  animateConfetti();
+}
+
+// Dark mode toggle
+document.getElementById("themeToggle").addEventListener("click", () => {
+  document.body.classList.toggle("dark-mode");
+  localStorage.setItem("theme", document.body.classList.contains("dark-mode") ? "dark" : "light");
+});
+
+// Load saved theme
+if(localStorage.getItem("theme")==="dark"){
+  document.body.classList.add("dark-mode");
+}
+</script>
+
+</body>
+</html>
